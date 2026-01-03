@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="tr">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Görüntü Düzenleyici — Affine & Non-Affine</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+	<header class="topbar">
+		<div class="brand">✨ Görüntü Düzenleyici</div>
+		<button id="btnToggleTools" class="toggle-tools" type="button" aria-label="Araçları Aç/Kapat">
+			<span>⚙️ Araçlar</span>
+		</button>
+		<div class="spacer"></div>
+		<label class="file-input">
+			<input id="fileInput" type="file" accept="image/*" />
+			<span>📁 Görüntü Yükle</span>
+		</label>
+	</header>
+
+	<main class="layout">
+		<aside class="sidebar">
+			<div class="sidebar-head">
+				<h3>Araçlar (Tools)</h3>
+				<button id="btnCloseTools" class="drawer-close" type="button">Kapat</button>
+			</div>
+			<div class="tool" title="Affine (Affine): Nesneyi düzlemsel dönüştürür; doğrular/paralellik korunur (lines/parallelism preserved).">
+				<div class="tool-header">
+					<h4>Taşı (Translate)</h4>
+					<button class="tool-collapse" type="button" aria-label="Taşı aracını daralt"><span></span></button>
+				</div>
+				<div class="tool-body">
+				<div class="arrow-grid">
+					<button class="move-arrow arrow-up" data-dir="up" title="Yukarı (Up)">▲</button>
+					<button class="move-arrow arrow-left" data-dir="left" title="Sola (Left)">◀</button>
+					<button class="move-arrow arrow-right" data-dir="right" title="Sağa (Right)">▶</button>
+					<button class="move-arrow arrow-down" data-dir="down" title="Aşağı (Down)">▼</button>
+				</div>
+				<div class="row">
+					<button class="undo" data-undo="translate">Geri Al (Undo)</button>
+				</div>
+				</div>
+			</div>
+
+			<div class="tool" title="Non-Affine (Non-Affine): Serbest çizimli maske ile alanı vurgula; dışı karartılır veya bulanıklaştırılır.">
+				<div class="tool-header">
+					<h4>Serbest Maske (Freehand Mask)</h4>
+					<button class="tool-collapse" type="button" aria-label="Serbest Maske aracını daralt"><span></span></button>
+				</div>
+				<div class="tool-body">
+				<p class="hint">Önizleme üzerinde kalemle alan çiz, sonra uygula.</p>
+				<label>Dış Bölge
+					<select id="freeMaskOutside">
+						<option value="black">Siyah</option>
+						<option value="white">Beyaz</option>
+						<option value="blur">Bulanık</option>
+					</select>
+				</label>
+				<div class="row">
+					<button id="btnStartFreeMask">Alan Çiz (Draw Area)</button>
+					<button id="btnClearFreeMask">Temizle (Clear)</button>
+				</div>
+				<div class="row">
+					<button data-op="free_mask">Uygula</button>
+					<button class="undo" data-undo="free_mask">Geri Al (Undo)</button>
+				</div>
+				</div>
+			</div>
+
+			<div class="tool" id="toolPerspective" title="Manuel perspektif düzeltme">
+				<div class="tool-header">
+					<h4>Perspektif Düzeltme</h4>
+					<button class="tool-collapse" type="button" aria-label="Perspektif aracını daralt"><span></span></button>
+				</div>
+				<div class="tool-body">
+				<p class="hint">Görsel üzerindeki alanı sürükleyerek seç, sonra perspektife düzleştir. Belge, plaka veya pano için kare alan yeterli.</p>
+				<div id="perspectiveStatus" class="perspective-status">Alan seçmek için başla.</div>
+				<div id="perspectivePoints" class="perspective-points"></div>
+				<div class="row perspective-row">
+					<button id="btnStartPerspective" type="button">Alanı Seç</button>
+					<button id="btnResetPerspective" type="button">Sıfırla</button>
+				</div>
+				<div class="row perspective-row">
+					<button id="btnApplyPerspective" type="button" disabled>Uygula</button>
+					<button class="undo" data-undo="perspective">Geri Al (Undo)</button>
+				</div>
+				</div>
+			</div>
+
+			<div class="tool" title="Affine (Affine): Pivot etrafında döndürme (rotate around pivot).">
+				<div class="tool-header">
+					<h4>Döndür (Rotate)</h4>
+					<button class="tool-collapse" type="button" aria-label="Döndür aracını daralt"><span></span></button>
+				</div>
+				<div class="tool-body">
+				<div class="rotate-grid">
+					<button class="rotate-btn" data-angle="-15" title="Saat yönü tersi (CCW)">↺ 15°</button>
+					<button class="rotate-btn" data-angle="15" title="Saat yönü (CW)">↻ 15°</button>
+					<button class="rotate-btn" data-angle="90">90°</button>
+					<button class="rotate-btn" data-angle="180">180°</button>
+					<button class="undo" data-undo="rotate">Geri Al (Undo)</button>
+				</div>
+			</div>
+
+			<div class="tool" title="Affine (Affine): Ölçekleme (scaling); aspect lock ile orantı korunur (keep aspect).">
+				<div class="tool-header">
+					<h4>Ölçekle (Scale)</h4>
+					<button class="tool-collapse" type="button" aria-label="Ölçekle aracını daralt"><span></span></button>
+				</div>
+				<div class="tool-body">
+				<label>sx <input type="number" id="sx" value="1" step="0.1" /></label>
+				<label>sy <input type="number" id="sy" value="1" step="0.1" /></label>
+				<label class="row"><input type="checkbox" id="lockAspect" checked /> Oranı Koru (Aspect lock)</label>
+				<div class="row">
+					<button data-op="scale">Uygula</button>
+					<button class="undo" data-undo="scale">Geri Al (Undo)</button>
+				</div>
+				</div>
+			</div>
+
+
+			<div class="tool" title="Affine (Affine): Yatay/dikey yansıtma (flip horizontal/vertical).">
+				<h4>Ayna (Flip)</h4>
+				<select id="flipAxis">
+					<option value="h">Yatay (Horizontal)</option>
+					<option value="v">Dikey (Vertical)</option>
+					<option value="hv">Her ikisi (Both)</option>
+				</select>
+				<div class="row">
+					<button data-op="flip">Uygula</button>
+					<button class="undo" data-undo="flip">Geri Al (Undo)</button>
+				</div>
+			</div>
+
+			<div class="tool" title="Crop (Crop): Görüntünün bir bölgesini kırpma.">
+				<h4>Kırp (Crop)</h4>
+				<div class="row">
+					<button id="btnCrop">Kırp (Crop)</button>
+					<button class="undo" data-undo="crop">Geri Al (Undo)</button>
+				</div>
+			</div>
+
+			<div class="tool" title="Non-Affine (Non-Affine): Lens bozulması düzeltme (radial/tangential).">
+				<h4>Lens Düzeltme (Lens Correction)</h4>
+				<label>k1 <input type="number" id="k1" value="0" step="0.01" /></label>
+				<label>k2 <input type="number" id="k2" value="0" step="0.01" /></label>
+				<label>p1 <input type="number" id="p1" value="0" step="0.01" /></label>
+				<label>p2 <input type="number" id="p2" value="0" step="0.01" /></label>
+				<label>k3 <input type="number" id="k3" value="0" step="0.01" /></label>
+				<div class="row">
+					<button data-op="lens_correction">Uygula</button>
+					<button class="undo" data-undo="lens_correction">Geri Al (Undo)</button>
+				</div>
+			</div>
+
+			<div class="tool" title="Denoise (Denoise): Gürültü giderme; Bilateral/NLMeans/Median.">
+				<h4>Gürültü Gider (Denoise)</h4>
+				<select id="denoiseMethod">
+					<option value="bilateral">Bilateral</option>
+					<option value="nlm">Non-Local Means</option>
+					<option value="median">Median</option>
+				</select>
+				<div class="row">
+					<button data-op="denoise">Uygula</button>
+					<button class="undo" data-undo="denoise">Geri Al (Undo)</button>
+				</div>
+			</div>
+
+			<div class="tool" title="Sharpness (Sharpness): Unsharp mask, Deconvolution (ops.).">
+				<h4>Keskinleştir (Sharpness)</h4>
+				<label>amount <input type="number" id="sharpAmount" value="1" step="0.1" /></label>
+				<label>sigma <input type="number" id="sharpSigma" value="1" step="0.1" /></label>
+				<div class="row">
+					<button data-op="unsharp">Uygula</button>
+					<button class="undo" data-undo="unsharp">Geri Al (Undo)</button>
+				</div>
+			</div>
+
+			<div class="tool" title="Kontrast/Ton (Contrast/Tone): Histogram equalization, CLAHE, Gamma.">
+				<h4>Kontrast/Ton (Contrast/Tone)</h4>
+				<select id="contrastMethod">
+					<option value="auto">Otomatik (Auto Stretch)</option>
+					<option value="clahe">CLAHE (Güçlü)</option>
+					<option value="hist_eq">Histogram Equalization</option>
+					<option value="gamma">Gamma (1.3)</option>
+				</select>
+				<div class="row">
+					<button data-op="contrast">Uygula</button>
+					<button class="undo" data-undo="contrast">Geri Al (Undo)</button>
+				</div>
+			</div>
+
+			<div class="tool" title="Morfoloji (Morphology): erode/dilate/open/close; metin temizliği.">
+				<h4>Morfoloji (Morphology)</h4>
+				<select id="morphOp">
+					<option value="open">Open</option>
+					<option value="close">Close</option>
+					<option value="erode">Erode</option>
+					<option value="dilate">Dilate</option>
+				</select>
+				<div class="row">
+					<button data-op="morphology">Uygula</button>
+					<button class="undo" data-undo="morphology">Geri Al (Undo)</button>
+				</div>
+			</div>
+
+			<div class="tool" title="Inpainting (Inpainting): Nesne silme ve arka plan tamamlama (object removal).">
+				<h4>Onar (Inpaint)</h4>
+				<p class="hint">Kalemle onarılacak bölgeyi boyayın, sonra Uygula'ya basın.</p>
+				<label>Fırça Boyutu
+					<input type="range" id="inpaintBrushSize" min="6" max="80" value="28" />
+					<span id="inpaintBrushValue">28px</span>
+				</label>
+				<div class="row">
+					<button id="btnSelectInpaint">Alan Seç (Select Area)</button>
+					<button id="btnClearInpaint">Temizle (Clear)</button>
+				</div>
+				<div class="row">
+					<button data-op="inpaint">Uygula</button>
+					<button class="undo" data-undo="inpaint">Geri Al (Undo)</button>
+				</div>
+			</div>
+
+			<div class="tool" title="Non-Affine (Non-Affine): Balıkgözü / barrel / pincushion distorsiyon efekti.">
+				<h4>Balıkgözü (Fisheye)</h4>
+				<label>Güç (strength -1..1) <input type="number" id="fishStrength" value="0.5" step="0.1" min="-1" max="1" /></label>
+				<label>Zoom (0.5..2.0) <input type="number" id="fishZoom" value="1" step="0.1" min="0.5" max="2" /></label>
+				<div class="row">
+					<button data-op="fisheye">Uygula</button>
+					<button class="undo" data-undo="fisheye">Geri Al (Undo)</button>
+				</div>
+			</div>
+
+			<div class="tool" title="Watermark/Logo (Watermark/Logo): Affine ile konumlandırma.">
+				<h4>Filigran/Logo (Watermark/Logo)</h4>
+				<input id="wmInput" type="file" accept="image/*" />
+				<p class="hint">Logo yüklendikten sonra oklarla hareket ettirin</p>
+				<div class="arrow-grid">
+					<button class="move-wm arrow-up" data-dir="up">▲</button>
+					<button class="move-wm arrow-left" data-dir="left">◀</button>
+					<button class="move-wm arrow-right" data-dir="right">▶</button>
+					<button class="move-wm arrow-down" data-dir="down">▼</button>
+				</div>
+				<div class="row">
+					<button id="wmPlace">Uygula</button>
+					<button class="undo" data-undo="watermark">Geri Al (Undo)</button>
+				</div>
+			</div>
+
+
+		</aside>
+
+		<section class="preview">
+			<div class="preview-row">
+				<div class="panel">
+					<h5>Orijinal (Original)</h5>
+					<img id="imgOriginal" alt="Orijinal" />
+				</div>
+				<div class="panel">
+					<h5>Düzenlenmiş (Edited)</h5>
+					<img id="imgEdited" alt="Düzenlenmiş" />
+					<canvas id="overlay" class="overlay"></canvas>
+					<canvas id="maskCanvas" class="overlay" style="display: none;"></canvas>
+					<div id="joystick" class="joystick"><div class="knob"></div></div>
+					<div id="cropRect" class="crop-rect">
+						<div class="crop-handle nw" data-dir="nw"></div>
+						<div class="crop-handle ne" data-dir="ne"></div>
+						<div class="crop-handle sw" data-dir="sw"></div>
+						<div class="crop-handle se" data-dir="se"></div>
+						<div class="crop-handle n" data-dir="n"></div>
+						<div class="crop-handle s" data-dir="s"></div>
+						<div class="crop-handle w" data-dir="w"></div>
+						<div class="crop-handle e" data-dir="e"></div>
+					</div>
+				</div>
+			</div>
+			<div class="actions">
+				<select id="downloadFormat">
+					<option value=".png">PNG</option>
+					<option value=".jpg">JPG</option>
+					<option value=".jpeg">JPEG</option>
+					<option value=".webp">WEBP</option>
+				</select>
+				<button id="btnDownload">İndir</button>
+			</div>
+		</section>
+	</main>
+
+	<div id="drawerBackdrop" class="drawer-backdrop" role="presentation" aria-hidden="true"></div>
+
+	<script src="/app.js"></script>
+</body>
+</html>
+
+
